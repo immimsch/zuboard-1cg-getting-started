@@ -9,10 +9,10 @@
 <ENTRY>
 {
  "type": "ET_CmdStep",
- "dateTimestamp": "Fri Nov 27 10:54:24 2026",
- "timestampMillis": "1795776864186",
+ "dateTimestamp": "Sun Nov 29 16:09:44 2026",
+ "timestampMillis": "1795968584658",
  "buildStep": {
-  "cmdId": "fe3a8d2a-55cc-4959-a42b-aa392dc1e275",
+  "cmdId": "917b1ad0-e0f1-4b9b-a75a-6f99b2062332",
   "name": "vitis-run",
   "logFile": "/home/hsun/Documents/GitHub/zuboard-1cg-getting-started/05-custom-hls-stereo-ip/hls_src/stereo_tracker_accel/stereo_tracker_accel/logs/stereo_tracker_accel.steps.log",
   "commandLine": "/home/hsun/apps/Vitis/2024.2/bin/unwrapped/lnx64.o/vitis-run  --mode hls --csim --config /home/hsun/Documents/GitHub/zuboard-1cg-getting-started/05-custom-hls-stereo-ip/hls_src/stereo_tracker_accel/hls_config.cfg --work_dir stereo_tracker_accel ",
@@ -33,10 +33,10 @@
 <ENTRY>
 {
  "type": "ET_Status",
- "dateTimestamp": "Fri Nov 27 10:54:24 2026",
- "timestampMillis": "1795776864186",
+ "dateTimestamp": "Sun Nov 29 16:09:44 2026",
+ "timestampMillis": "1795968584658",
  "status": {
-  "cmdId": "fe3a8d2a-55cc-4959-a42b-aa392dc1e275",
+  "cmdId": "917b1ad0-e0f1-4b9b-a75a-6f99b2062332",
   "state": "CS_RUNNING"
  }
 }
@@ -44,8 +44,8 @@
 <ENTRY>
 {
  "type": "ET_FlowMetaData",
- "dateTimestamp": "Fri Nov 27 10:54:27 2026",
- "timestampMillis": "1795776867069",
+ "dateTimestamp": "Sun Nov 29 16:09:47 2026",
+ "timestampMillis": "1795968587761",
  "buildSummary": {
   "hardwarePlatform": "",
   "hardwareDsa": "",
@@ -81,10 +81,10 @@
 <ENTRY>
 {
  "type": "ET_SubCmdStep",
- "dateTimestamp": "Fri Nov 27 10:54:27 2026",
- "timestampMillis": "1795776867069",
+ "dateTimestamp": "Sun Nov 29 16:09:47 2026",
+ "timestampMillis": "1795968587762",
  "buildStep": {
-  "cmdId": "500f14ed-8af7-4777-a8a1-47ebc4bb3a1b",
+  "cmdId": "38475a32-c31d-4f65-bfce-f44401ae2a56",
   "name": "",
   "logFile": "/home/hsun/Documents/GitHub/zuboard-1cg-getting-started/05-custom-hls-stereo-ip/hls_src/stereo_tracker_accel/stereo_tracker_accel/hls/hls.log",
   "commandLine": "",
@@ -97,10 +97,10 @@
 <ENTRY>
 {
  "type": "ET_Status",
- "dateTimestamp": "Fri Nov 27 10:54:27 2026",
- "timestampMillis": "1795776867069",
+ "dateTimestamp": "Sun Nov 29 16:09:47 2026",
+ "timestampMillis": "1795968587762",
  "status": {
-  "cmdId": "500f14ed-8af7-4777-a8a1-47ebc4bb3a1b",
+  "cmdId": "38475a32-c31d-4f65-bfce-f44401ae2a56",
   "state": "CS_RUNNING"
  }
 }
@@ -108,10 +108,10 @@
 <ENTRY>
 {
  "type": "ET_Status",
- "dateTimestamp": "Fri Nov 27 10:57:42 2026",
- "timestampMillis": "1795777062939",
+ "dateTimestamp": "Sun Nov 29 16:13:18 2026",
+ "timestampMillis": "1795968798846",
  "status": {
-  "cmdId": "500f14ed-8af7-4777-a8a1-47ebc4bb3a1b",
+  "cmdId": "38475a32-c31d-4f65-bfce-f44401ae2a56",
   "state": "CS_PASSED"
  }
 }
@@ -119,10 +119,10 @@
 <ENTRY>
 {
  "type": "ET_Status",
- "dateTimestamp": "Fri Nov 27 10:57:43 2026",
- "timestampMillis": "1795777063039",
+ "dateTimestamp": "Sun Nov 29 16:13:18 2026",
+ "timestampMillis": "1795968798946",
  "status": {
-  "cmdId": "fe3a8d2a-55cc-4959-a42b-aa392dc1e275",
+  "cmdId": "917b1ad0-e0f1-4b9b-a75a-6f99b2062332",
   "state": "CS_PASSED"
  }
 }
@@ -130,8 +130,8 @@
 <ENTRY>
 {
  "type": "ET_Report",
- "dateTimestamp": "Fri Nov 27 10:57:43 2026",
- "timestampMillis": "1795777063040",
+ "dateTimestamp": "Sun Nov 29 16:13:18 2026",
+ "timestampMillis": "1795968798946",
  "report": {
   "path": "",
   "name": "",
@@ -144,8 +144,8 @@
 <ENTRY>
 {
  "type": "ET_Report",
- "dateTimestamp": "Fri Nov 27 10:57:43 2026",
- "timestampMillis": "1795777063040",
+ "dateTimestamp": "Sun Nov 29 16:13:18 2026",
+ "timestampMillis": "1795968798947",
  "report": {
   "path": "",
   "name": "",

@@ -30,14 +30,16 @@ void stereo_tracker_accel(
     // Line buffers for 5x5 stereo window
     static ap_uint<8> line_buf_L[WIN_SIZE - 1][IMG_WIDTH];
     static ap_uint<8> line_buf_R[WIN_SIZE - 1][IMG_WIDTH];
-#pragma HLS ARRAY_PARTITION variable=line_buf_L complete dim=1
-#pragma HLS ARRAY_PARTITION variable=line_buf_R complete dim=1
+    #pragma HLS ARRAY_PARTITION variable=line_buf_L complete dim=1
+    #pragma HLS ARRAY_PARTITION variable=line_buf_R complete dim=1
+    #pragma HLS BIND_STORAGE variable=line_buf_L type=ram_2p impl=bram
+    #pragma HLS BIND_STORAGE variable=line_buf_R type=ram_2p impl=bram
 
     // Left 5x5 window and Right 5x(5 + MAX_DISP) search strip
     ap_uint<8> win_L[WIN_SIZE][WIN_SIZE];
     ap_uint<8> win_R[WIN_SIZE][WIN_SIZE + MAX_DISP];
-#pragma HLS ARRAY_PARTITION variable=win_L complete dim=0
-#pragma HLS ARRAY_PARTITION variable=win_R complete dim=0
+    #pragma HLS ARRAY_PARTITION variable=win_L complete dim=0
+    #pragma HLS ARRAY_PARTITION variable=win_R cyclic factor=8 dim=2
 
     // Hardware target tracking accumulators
     ap_uint<16> min_x = IMG_WIDTH;
@@ -47,32 +49,30 @@ void stereo_tracker_accel(
     ap_uint<32> area_cnt = 0;
     ap_uint<64> disp_acc = 0;
 
-    row_loop:
+row_loop:
     for (int y = 0; y < IMG_HEIGHT; y++) {
         col_loop:
         for (int x = 0; x < IMG_WIDTH; x++) {
-#pragma HLS PIPELINE II=1
-
             stereo_axis_t pkt_in = in_stream.read();
             ap_uint<8> pix_L = pkt_in.data.range(7, 0);
             ap_uint<8> pix_R = pkt_in.data.range(15, 8);
 
             // Shift horizontal sliding windows
             for (int r = 0; r < WIN_SIZE; r++) {
-#pragma HLS UNROLL
+                #pragma HLS UNROLL
                 for (int c = 0; c < WIN_SIZE - 1; c++) {
-#pragma HLS UNROLL
+                    #pragma HLS UNROLL
                     win_L[r][c] = win_L[r][c + 1];
                 }
                 for (int c = 0; c < WIN_SIZE + MAX_DISP - 1; c++) {
-#pragma HLS UNROLL
+                    #pragma HLS UNROLL
                     win_R[r][c] = win_R[r][c + 1];
                 }
             }
 
             // Populate rightmost column from line buffers and current incoming pixel
             for (int r = 0; r < WIN_SIZE - 1; r++) {
-#pragma HLS UNROLL
+                #pragma HLS UNROLL
                 ap_uint<8> val_L = line_buf_L[r][x];
                 ap_uint<8> val_R = line_buf_R[r][x];
                 win_L[r][WIN_SIZE - 1] = val_L;
@@ -87,24 +87,41 @@ void stereo_tracker_accel(
             line_buf_L[WIN_SIZE - 2][x] = pix_L;
             line_buf_R[WIN_SIZE - 2][x] = pix_R;
 
-            // Parallel Sum of Absolute Differences (SAD) across MAX_DISP candidates
-            ap_uint<16> best_sad = 0xFFFF;
+            // Partially unrolled (factor=8) disparity evaluation to reduce LUT usage and timing depth
+            ap_uint<13> best_sad = 8191; // Fits within ap_uint<13> (max 8191; 5x5 max SAD = 6375)
             ap_uint<6>  best_d   = 0;
 
             if (y >= WIN_SIZE - 1 && x >= WIN_SIZE + MAX_DISP - 1) {
                 disp_loop:
                 for (int d = 0; d < MAX_DISP; d++) {
-#pragma HLS UNROLL
-                    ap_uint<16> sad = 0;
+                    #pragma HLS PIPELINE II=2
+                    #pragma HLS UNROLL factor=4
+                    ap_uint<13> row_sum[WIN_SIZE];
                     for (int r = 0; r < WIN_SIZE; r++) {
-#pragma HLS UNROLL
+                        #pragma HLS UNROLL
+                        ap_uint<13> s = 0;
                         for (int c = 0; c < WIN_SIZE; c++) {
-#pragma HLS UNROLL
+                            #pragma HLS UNROLL
                             // Right camera correspondence shifts left by disparity d
                             int r_col = (WIN_SIZE + MAX_DISP - 1) - d - (WIN_SIZE - 1 - c);
-                            sad += abs_diff_u8(win_L[r][c], win_R[r][r_col]);
+                            s += (ap_uint<13>)abs_diff_u8(win_L[r][c], win_R[r][r_col]);
                         }
+                        row_sum[r] = s;
                     }
+
+                    // Sum row results in two stages to keep adder chain shallow
+                    ap_uint<13> sum_lo = 0;
+                    ap_uint<13> sum_hi = 0;
+                    for (int r = 0; r < WIN_SIZE / 2; r++) {
+                        #pragma HLS UNROLL
+                        sum_lo += row_sum[r];
+                    }
+                    for (int r = WIN_SIZE / 2; r < WIN_SIZE; r++) {
+                        #pragma HLS UNROLL
+                        sum_hi += row_sum[r];
+                    }
+                    ap_uint<13> sad = sum_lo + sum_hi;
+
                     if (sad < best_sad) {
                         best_sad = sad;
                         best_d   = (ap_uint<6>)d;

@@ -489,28 +489,71 @@ All synthesizable C++ source files and a self-checking testbench are provided in
    - **C Synthesis:** Click **Run** under **C SYNTHESIS** to compile C++ into Verilog/VHDL RTL and verify `Interval = 1` on the main pixel loop.
    - **Package IP:** Click **Run** under **PACKAGE** to export the Vivado IP archive (`.zip`) into `stereo_tracker_accel/hls/impl/ip/`.
 
----
+# Module 5 Part C: Integrating `stereo_tracker_accel` & Block Design Debug Log
 
-### Part C: Integrating the Custom IP into the Vivado Block Design
+## Overview
 
-Now integrate your newly packaged Custom IP into the Avnet dual-camera Vivado project created in Module 4 Part A:
-
-1. **Add the Custom IP Repository to Vivado:**
-   - Open `~/dual_camera/hdl/projects/zub1cg_sbc_dualcam_2024_2/zub1cg_sbc_dualcam.xpr` in Vivado 2024.2.
-   - Navigate to **Settings** → **IP** → **Repository**, click **`+`**, and point to the exported HLS IP folder (`stereo_tracker_accel/hls/impl/ip`). Click **OK**.
-2. **Instantiate & Connect `stereo_tracker_accel` in the Block Design:**
-   - Open the block design, click **`+`** (Add IP), search for **`Stereo_tracker_accel`**, and add it to the canvas.
-   - Add an **AXI Direct Memory Access (`axi_dma_0`)** block (disable Scatter/Gather Engine, enable both Read Channel `MM2S` and Write Channel `S2MM` with `16`-bit stream width).
-   - Connect the AXI interfaces:
-     - `axi_dma_0/M_AXIS_MM2S` → `stereo_tracker_accel/in_stream` (packed Left+Right pixel stream).
-     - `stereo_tracker_accel/out_disp_stream` → `axi_dma_0/S_AXIS_S2MM` (computed 8-bit disparity map stream).
-     - `stereo_tracker_accel/s_axi_control` and `axi_dma_0/S_AXI_LITE` → `ps8_0_axi_periph` (controlled by the ARM Cortex-A53).
-     - `axi_dma_0/M_AXI_MM2S` & `axi_dma_0/M_AXI_S2MM` → `zynq_ultra_ps_e_0/S_AXI_HP0_FPD` (high-performance DDR4 memory port).
-3. **Generate Bitstream & Rebuild PetaLinux Image:**
-   - Validate the design (`F6`), click **Generate Bitstream**, and export the updated `.xsa` (**File** → **Export** → **Export Hardware...** with **Include bitstream** ticked).
-   - Re-import the new `.xsa` into your PetaLinux project inside Docker (`petalinux-config --get-hw-description=<path_to_new_xsa>`) and rebuild `rootfs.wic` (`petalinux-build && petalinux-package --wic`).
+This stage integrates your newly packaged high-level synthesis (HLS) accelerator `stereo_tracker_accel_0` into the ZUBoard 1CG dual-camera Vivado 2024.2 Block Design alongside `axi_dma_0`, `capture_pipeline` (including `v_frmbuf_wr_0`), `smartconnect_0`, `axi_interconnect_0`, `axi_intc_0`, and processor system reset modules. It covers wiring the accelerator and DMA paths, resolving clock, reset, stream width, and address assignment issues during validation, and building the bitstream, `.xsa`, and PetaLinux image.
 
 ---
+
+## Step-by-Step Integration & Build Workflow
+
+### 1. Add the Custom IP Repository to Vivado
+
+* Open `~/dual_camera/hdl/projects/zub1cg_sbc_dualcam_2024_2/zub1cg_sbc_dualcam.xpr` in Vivado 2024.2.
+* Go to **Settings** → **IP** → **Repository**, click **`+`**, point to the exported HLS IP folder (`stereo_tracker_accel/hls/impl/ip`), and click **OK**.
+
+### 2. Instantiate & Connect `stereo_tracker_accel` in the Block Design
+
+* Open the block design, click **`+`** (**Add IP**), search for **`Stereo_tracker_accel`**, and add it to the canvas.
+* Add an **AXI Direct Memory Access** (`axi_dma_0`) IP block with Scatter/Gather Engine disabled, Read Channel (`MM2S`) enabled with an `8`-bit stream width, and Write Channel (`S2MM`) enabled with a `16`-bit stream width during initial placement (then set the S2MM stream width to `8` bits / `1` byte to match `stereo_tracker_accel_0/out_disp_stream` and avoid `[BD 41-237]` `TDATA_NUM_BYTES` mismatches).
+* Connect the AXI interfaces:
+  * `axi_dma_0/M_AXIS_MM2S` → `stereo_tracker_accel/in_stream` (packed Left+Right pixel stream).
+  * `stereo_tracker_accel/out_disp_stream` → `axi_dma_0/S_AXIS_S2MM` (computed 8-bit disparity map stream).
+  * `stereo_tracker_accel/s_axi_control` and `axi_dma_0/S_AXI_LITE` → `axi_interconnect_0` (controlled by the ARM Cortex-A53; double-click `axi_interconnect_0` to add two master interface ports).
+  * Click **`+`**, search for **AXI SmartConnect**, double-click the block to set the number of slave interfaces to `3`, and disconnect `capture_pipeline/m_axi_mm_video` from `zynq_ultra_ps_e_0/S_AXI_HP0_FPD`.
+  * Connect `axi_dma_0/M_AXI_MM2S`, `axi_dma_0/M_AXI_S2MM`, and `capture_pipeline/m_axi_mm_video` to `SmartConnect_0/S00_AXI`–`S02_AXI`, and connect `SmartConnect_0/M00_AXI` → `zynq_ultra_ps_e_0/S_AXI_HP0_FPD` (high-performance DDR4 memory port).
+
+### 3. Generate Bitstream & Rebuild PetaLinux Image
+
+* Press **`F6`** (**Validate Design**) and resolve any critical warnings (see the debug log below).
+* Update the Block Design wrapper if needed, click **Generate Bitstream**, and verify timing closure.
+* Export the updated hardware archive via **File** → **Export** → **Export Hardware...** with **Include bitstream** ticked.
+* Re-import the new `.xsa` into your PetaLinux project inside Docker (`petalinux-config --get-hw-description=<path_to_new_xsa>`) and rebuild `rootfs.wic` (`petalinux-build && petalinux-package --wic`).
+
+---
+
+## Key Design Entities & Clock / Reset Strategy
+
+* **Key modules:** `stereo_tracker_accel_0`, `axi_dma_0`, `capture_pipeline` (including `v_frmbuf_wr_0`), `smartconnect_0`, `axi_interconnect_0`, `axi_intc_0`, `clk_wiz_0`, and `zynq_ultra_ps_e_0`.
+* **Clock alignment strategy:**
+  * **200 MHz domain (`clk_wiz_0/clk_out1`):** Align `smartconnect_0` ports, `axi_dma_0` memory and stream interfaces, `stereo_tracker_accel_0/ap_clk`, and `capture_pipeline/v_frmbuf_wr_0/m_axi_mm_video` to 200 MHz where required to resolve `FREQ_HZ` and `CLK_DOMAIN` mismatches.
+  * **100 MHz domain (`pl_clk0` / 100 MHz `clk_wiz` input):** Where control interfaces or peripherals (such as `/axi_interconnect_0/M01_ACLK`, `axi_intc_0/s_axi_aclk`, or a 100 MHz clock input to `clk_wiz`) operate in the 100 MHz domain, pair their resets with a synchronous 100 MHz `peripheral_aresetn` source (such as `rst_ps8_0_100M/peripheral_aresetn`).
+* **Reset alignment strategy:** Connect each reset pin to a `peripheral_aresetn` signal synchronous with its associated clock domain (for example, `/proc_sys_reset_4/peripheral_aresetn` for the 200 MHz domain and `rst_ps8_0_100M/peripheral_aresetn` for the 100 MHz domain) to avoid timing violations or holding logic permanently in reset.
+
+---
+
+## Debug & Resolution Summary
+
+| Issue / Message ID | Root Cause | Resolution |
+| :--- | :--- | :--- |
+| **Interface connection MISMATCH** | Parameter or compatibility mismatch on the target port; a hierarchy boundary pin showing `MASTER` mode is normal and not the cause. | Check interface parameters and route through a compatible interconnect or separate port where needed to avoid conflicts. |
+| **`Run Connection Automation` altering clocks** | Running automation in bulk tends to wire unconnected pins and unlinked clocks to `clk_wiz` or default sources. | Run automation incrementally with selective tick boxes, undo (`Ctrl+Z`) unwanted changes, or fix clock nets manually / via Tcl. |
+| **`[BD 41-237]` (`FREQ_HZ` / `CLK_DOMAIN`)** | Mixed 100 MHz and 200 MHz clock properties across `smartconnect_0`, `axi_dma_0` (`M_AXI_MM2S`, `M_AXI_S2MM`, `M_AXIS_MM2S`, `S_AXIS_S2MM`), and `stereo_tracker_accel_0`. | Align the affected memory-mapped and AXI4-Stream interfaces onto the 200 MHz domain (`clk_wiz_0/clk_out1`) and matching clock sources. |
+| **`[BD 41-237]` (`TDATA_NUM_BYTES`)** | `axi_dma_0/S_AXIS_S2MM` was set to 2 bytes instead of matching the 1-byte (8-bit) `stereo_tracker_accel_0/out_disp_stream`. | Set the `axi_dma_0` S2MM stream width to 8 bits (1 byte). |
+| **`[BD 41-1344]`** | Reset pins (`S00_ARESETN`, `M04_ARESETN`, `M05_ARESETN`, `ap_rst_n`, `axi_resetn`) were driven from a reset source not synchronous with their clock domain. | Reconnect the affected reset pins to `/proc_sys_reset_4/peripheral_aresetn` (matching the relevant clock domain). |
+| **`[BD 41-759]` (Unconnected inputs / resets)** | `/axi_intc_0/intr`, `/axi_interconnect_0/M01_ARESETN`, or `/axi_intc_0/s_axi_aresetn` left unconnected, tying them to `0`. | Connect DMA interrupts (via `Concat` if needed) to `/axi_intc_0/intr`, and tie `M01_ARESETN` and `s_axi_aresetn` to the matching `peripheral_aresetn`. |
+| **`[BD 41-1356]` (Address Editor)** | `/stereo_tracker_accel_0/s_axi_control/Reg` and `axi_dma_0` (`Data_MM2S` / `Data_S2MM`) segments were unassigned. | Assign `s_axi_control/Reg` and `HP0_DDR_LOW` in the Address Editor; exclude unused segments (such as `HP0_QSPI` or `HP0_LPS_OCM`) as appropriate. |
+
+---
+
+## Pre-Implementation Checklist
+
+1. **Validate Block Design:** Press `F6` (`Validate Design`) and confirm there are no errors or blocking critical warnings (review non-blocking warnings such as `AWUSER_WIDTH` / `ARUSER_WIDTH` as needed).
+2. **Verify Address Map:** In the **Address Editor**, confirm `s_axi_control/Reg` and `HP0_DDR_LOW` are assigned with no conflicts.
+3. **Generate Bitstream:** Update the Block Design wrapper if needed, run **Generate Bitstream**, and check timing closure.
+4. **Export Hardware (XSA) & PetaLinux Image:** Export the `.xsa` with the bitstream included, update the hardware description in PetaLinux, and rebuild `rootfs.wic`.
 
 ### Part D: Driving the Hardware Accelerator from Linux (`dualcam_fpga_accel.py`)
 

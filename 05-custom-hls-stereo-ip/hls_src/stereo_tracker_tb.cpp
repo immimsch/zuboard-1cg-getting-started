@@ -22,7 +22,6 @@ int main() {
             if (y >= BOX_Y0 && y <= BOX_Y1 && (x + EXPECTED_SHIFT) >= BOX_X0 && (x + EXPECTED_SHIFT) <= BOX_X1) {
                 pix_R = pix_R = 205 + (((x + EXPECTED_SHIFT) + y) % 45);
             }
-
             stereo_axis_t pkt;
             pkt.data.range(7, 0)  = pix_L;
             pkt.data.range(15, 8) = pix_R;
