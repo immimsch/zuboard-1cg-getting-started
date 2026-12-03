@@ -41,17 +41,10 @@ zuboard-1cg-getting-started/
 │       ├── main.cpp                               # Bare-metal C++ AXI GPIO polling application
 │       └── UserConfig.cmake                       # Vitis CMake configuration snippet for C++ compilation
 ├── 04-dual-camera-petalinux/
-│   ├── examples/
-│   │   └── dualcam_poc.py                         # OpenCV GStreamer StereoSGBM disparity & depth tracking PoC
-│   └── scripts/
-│       └── setup_docker_petalinux.sh              # Automation script for Ubuntu 22.04 Docker PetaLinux build
-└── 05-custom-hls-stereo-ip/
-    ├── hls_src/
-    │   ├── stereo_tracker.hpp                     # Custom HLS IP header (AXI4-Stream + AXI4-Lite registers)
-    │   ├── stereo_tracker.cpp                     # Synthesizable C++ sliding-window SAD stereo & centroid core
-    │   └── stereo_tracker_tb.cpp                  # C-simulation & Co-simulation testbench
-    └── host/
-        └── dualcam_fpga_accel.py                  # Linux UIO/DMA user-space driver & visualisation script
+    ├── examples/
+    │   └── dualcam_poc.py                         # OpenCV GStreamer StereoSGBM disparity & depth tracking PoC
+    └── scripts/
+        └── setup_docker_petalinux.sh              # Automation script for Ubuntu 22.04 Docker PetaLinux build
 ```
 
 ---
