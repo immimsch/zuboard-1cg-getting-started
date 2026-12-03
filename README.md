@@ -20,11 +20,6 @@ Welcome to the **Avnet ZUBoard 1CG** (AMD Zynq™ UltraScale+™ MPSoC `xczu1cg-
    - [Part B: Building the PetaLinux Image Inside Docker](#part-b-building-the-petalinux-image-inside-docker)
    - [Part C: Booting & Running the Dual-Camera Passthrough Demo](#part-c-booting--running-the-dual-camera-passthrough-demo)
    - [Part D: Running the Stereo Vision & Depth Tracking Proof of Concept (`dualcam_poc.py`)](#part-d-running-the-stereo-vision--depth-tracking-proof-of-concept-dualcam_pocpy)
-8. [Module 5: Hardware Acceleration with a Custom Vitis HLS AXI IP](#module-5-hardware-acceleration-with-a-custom-vitis-hls-axi-ip)
-   - [Part A: Architecture Partitioning (PS vs PL)](#part-a-architecture-partitioning-ps-vs-pl)
-   - [Part B: Synthesising & Packaging the Custom IP in Vitis HLS](#part-b-synthesising--packaging-the-custom-ip-in-vitis-hls)
-   - [Part C: Integrating the Custom IP into the Vivado Block Design](#part-c-integrating-the-custom-ip-into-the-vivado-block-design)
-   - [Part D: Driving the Hardware Accelerator from Linux (`dualcam_fpga_accel.py`)](#part-d-driving-the-hardware-accelerator-from-linux-dualcam_fpga_accelpy)
 9. [Troubleshooting & Helpful Shortcuts](#troubleshooting--helpful-shortcuts)
 
 ---
